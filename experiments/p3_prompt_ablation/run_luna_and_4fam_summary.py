@@ -59,20 +59,20 @@ LUNA_MODEL = "codex/gpt-6-luna"
 LUNA_REASONING_EFFORT = "high"
 LUNA_RAW_OUT = RESULTS_DIR / "equal_prompt_luna_12pair_20261216.json"
 SUMMARY_4FAM_OUT = RESULTS_DIR / "equal_prompt_4fam_summary_20261216.json"
-LUNA_REF_ENDPOINT_JSON = P1_EXT_DIR / "results" / "a1_turngate_v2_full36_luna_think.json"
 
+EQUAL_INPUT_DIR = REPO_ROOT / "data" / "frozen_10680" / "equal_prompt_4"
 EQUAL_FILES: dict[str, Path] = {
-    "qwen": RESULTS_DIR / "equal_prompt_12pair_qwen_20261214.json",
-    "deepseek": RESULTS_DIR / "equal_prompt_12pair_deepseek_20261214.json",
-    "glm": RESULTS_DIR / "equal_prompt_12pair_glm52_20261214.json",
-    "luna": LUNA_RAW_OUT,
+    "qwen": EQUAL_INPUT_DIR / "equal_prompt_12pair_qwen_20261214.json",
+    "deepseek": EQUAL_INPUT_DIR / "equal_prompt_12pair_deepseek_20261214.json",
+    "glm": EQUAL_INPUT_DIR / "equal_prompt_12pair_glm52_20261214.json",
+    "luna": EQUAL_INPUT_DIR / "equal_prompt_luna_12pair_20261216.json",
 }
 
 MAIN36_FILES: dict[str, Path] = {
-    "qwen": REPO_ROOT / "experiments" / "verified_final_data" / "01_main_matrix_36pair" / "g2_main_mcp_qwen_36pair.json",
-    "deepseek": REPO_ROOT / "experiments" / "verified_final_data" / "01_main_matrix_36pair" / "g2_main_mcp_deepseek_36pair.json",
-    "glm": REPO_ROOT / "experiments" / "verified_final_data" / "01_main_matrix_36pair" / "g2_main_mcp_glm52_36pair.json",
-    "luna": REPO_ROOT / "experiments" / "verified_final_data" / "13_luna_4th_family_core_and_gate3_4" / "gate3_3_core" / "g2_main_mcp_luna_think_36pair.json",
+    "qwen": REPO_ROOT / "data" / "frozen_10680" / "formal_73" / "g2_main_mcp_qwen_36pair.json",
+    "deepseek": REPO_ROOT / "data" / "frozen_10680" / "formal_73" / "g2_main_mcp_deepseek_36pair.json",
+    "glm": REPO_ROOT / "data" / "frozen_10680" / "formal_73" / "g2_main_mcp_glm52_36pair.json",
+    "luna": REPO_ROOT / "data" / "frozen_10680" / "formal_73" / "g2_main_mcp_luna_think_36pair.json",
 }
 
 _LUNA_LOCK = threading.Lock()
@@ -94,17 +94,9 @@ def _resolve_luna_credentials() -> tuple[str, str]:
         )
     base_url = (os.getenv("OPENAI_BASE_URL") or os.getenv("LUNA_BASE_URL") or "").strip()
     if not base_url:
-        if not LUNA_REF_ENDPOINT_JSON.is_file():
-            raise FileNotFoundError(
-                f"run_luna_and_4fam_summary:_resolve_luna_credentials:missing_ref_json "
-                f"expected=exists actual=missing path={LUNA_REF_ENDPOINT_JSON}"
-            )
-        ref_obj = json.loads(LUNA_REF_ENDPOINT_JSON.read_text(encoding="utf-8-sig"))
-        base_url = str(ref_obj.get("base_url") or "").strip()
-    if not base_url:
         raise RuntimeError(
-            f"run_luna_and_4fam_summary:_resolve_luna_credentials:missing_base_url "
-            f"expected=non_empty actual='' ref_json={LUNA_REF_ENDPOINT_JSON}"
+            "run_luna_and_4fam_summary:_resolve_luna_credentials:missing_base_url "
+            "expected=OPENAI_BASE_URL_or_LUNA_BASE_URL actual=''"
         )
     return api_key, base_url.rstrip("/")
 
@@ -350,7 +342,12 @@ def compute_cluster_stats(
 
 
 def _repo_rel_posix(path: Path) -> str:
-    return path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    resolved = path.resolve()
+    root = REPO_ROOT.resolve()
+    try:
+        return resolved.relative_to(root).as_posix()
+    except ValueError:
+        return resolved.as_posix()
 
 
 def build_4fam_summary(
@@ -486,22 +483,37 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     ap.add_argument("--no-cache", action="store_true")
     ap.add_argument("--min-interval", type=float, default=2.0)
     ap.add_argument("--analyze-only", action="store_true")
+    ap.add_argument("--out", default=None)
+    ap.add_argument("--raw-out", default=None)
     return ap.parse_args(argv)
 
 
 async def main_async(args: argparse.Namespace) -> int:
+    if args.out is not None and not str(args.out).strip():
+        raise ValueError(
+            f"run_luna_and_4fam_summary:main_async:empty_out_path expected=non_empty actual={args.out!r}"
+        )
+    if args.raw_out is not None and not str(args.raw_out).strip():
+        raise ValueError(
+            f"run_luna_and_4fam_summary:main_async:empty_raw_out_path expected=non_empty actual={args.raw_out!r}"
+        )
+    equal_files = dict(EQUAL_FILES)
     if not args.analyze_only:
+        raw_target = Path(args.raw_out) if args.raw_out is not None else LUNA_RAW_OUT
         raw_path, raw_payload = await run_luna_24_episodes_async(
             use_cache=not args.no_cache,
             min_interval=args.min_interval,
+            out_path=raw_target,
         )
+        equal_files["luna"] = Path(raw_path)
         print(
             f"[LUNA_DONE] eps={raw_payload['episode_count']} err={raw_payload['error_count']} "
             f"calls={raw_payload['stats']['calls']} hits={raw_payload['stats']['cache_hits']} "
             f"sec={raw_payload['wall_clock_sec']} out={raw_path}",
             flush=True,
         )
-    sum_path, report = build_4fam_summary()
+    summary_out = Path(args.out) if args.out is not None else SUMMARY_4FAM_OUT
+    sum_path, report = build_4fam_summary(equal_files=equal_files, out_path=summary_out)
     print(f"[SUMMARY_DONE] out={sum_path}", flush=True)
     for tag, blk in (
         ("4FAM_EQUAL_48p", report["pooled_4fam_n48"]["equal_prompt_12pair"]),

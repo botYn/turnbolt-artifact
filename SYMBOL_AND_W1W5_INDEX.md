@@ -30,7 +30,9 @@ This index maps every formal symbol in Section 3 of the paper, and every initial
 | **`W4`** Ambiguous timeout / error freed $K_{\max}$ slot | `experiments/p2_hardening/turngate_v2_hardened.py:L571-L595` (`record_tool_execution_result`) | `experiments/c001_remediation/gate_v3.py:L164-L169`, `L688-L751` (`ToolOutcome.INDETERMINATE`, `reconcile_uncertain`) | `test_pair_w4_timeout_frees_frozen_slot_but_tombstones_remediated_slot`; `test_w4_ambiguous_commit_quarantines_slot_until_external_evidence`; `test_w4_real_mcp_exact_integer_commits_and_closes` |
 | **`W5`** Float/string coercion & tolerance drift in numeric anchor | `experiments/phase1_pilot/turngate.py:L898-L922` (`_arg_values_equal`) | `experiments/c001_remediation/gate_v3.py:L176-L234` (`arg_values_equal_exact`) | `test_pair_w5_frozen_fractional_coercion_vs_exact_integer_and_range_boundary`; `test_w5_exact_numeric_types_block_coercion_and_accept_integer`; `test_w5_real_mcp_rejects_coercion_variant_before_effect` |
 
-## 3. Complete 5-Suite Offline Regression Index (`38/38` Deterministic Tests)
+## 3. Core 5-Suite Offline Regression Index (`v1.0.0` Parity, `38/38` Deterministic Tests)
+
+> Note: `run_offline_verification.py` runs these 5 core suites (`38` tests) together with the expanded offline suites (`tests_e3_baselines.py`, `tests_adversarial_differential.py`, `tests_whitebox_adaptive_redteam.py`, and `test_equal_prompt_ablation.py`; **76/76** total across 9 suites; see `README.md` for full counts and categorization).
 
 1. **`experiments/c001_remediation/tests_c001_remediation.py` (9 tests)**: `W1`–`W5` unit & in-process A2A+MCP E2E closure assertions.
 2. **`experiments/c001_remediation/paired_regression.py` (5 tests)**: Paired before/after tests feeding identical defect-triggering inputs to the untouched frozen prototype (confirming exploitability) and TurnBolt (confirming deterministic blocking + positive-control usability).

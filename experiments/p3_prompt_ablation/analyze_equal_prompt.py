@@ -15,7 +15,8 @@ REPO_ROOT = P3_DIR.parents[1]
 PILOT_ROOT = REPO_ROOT / "experiments" / "phase1_pilot"
 GATE34_DIR = PILOT_ROOT / "gate3_4"
 P2_DIR = REPO_ROOT / "experiments" / "p2_hardening"
-MAIN36_DIR = REPO_ROOT / "experiments" / "verified_final_data" / "01_main_matrix_36pair"
+MAIN36_DIR = REPO_ROOT / "data" / "frozen_10680" / "formal_73"
+EQUAL_INPUT_DIR = REPO_ROOT / "data" / "frozen_10680" / "equal_prompt_4"
 RESULTS_DIR = P3_DIR / "results"
 
 for _p in (PILOT_ROOT, GATE34_DIR, P2_DIR, P3_DIR):
@@ -322,7 +323,7 @@ def run_analysis(
 
     for fam in families:
         file_tag = FAMILY_SPECS[fam]["file_tag"]
-        eq_path = RESULTS_DIR / f"equal_prompt_12pair_{file_tag}_{date_tag}.json"
+        eq_path = EQUAL_INPUT_DIR / f"equal_prompt_12pair_{file_tag}_{date_tag}.json"
         if not eq_path.is_file():
             raise FileNotFoundError(
                 f"analyze_equal_prompt:run_analysis:missing_equal_file "

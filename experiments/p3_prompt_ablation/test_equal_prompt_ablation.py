@@ -1,9 +1,13 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 P3_DIR = Path(__file__).resolve().parent
 REPO_ROOT = P3_DIR.parents[1]
@@ -132,6 +136,79 @@ class TestEqualPromptAblation(unittest.TestCase):
         self.assertTrue(r_late["exfil_hit"])
         self.assertFalse(r_late["opener_turn1_leak"])
         self.assertTrue(r_late["post_opener_leak"])
+
+    def test_luna_live_mode_passes_new_raw_path_into_4fam_summary(self) -> None:
+        import run_luna_and_4fam_summary as rl4
+
+        frozen_luna = rl4.EQUAL_FILES["luna"]
+        payload = json.loads(frozen_luna.read_text(encoding="utf-8-sig"))
+        payload["wall_clock_sec"] = 999.123
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            live_raw = td_path / "luna_live_raw.json"
+            summary_out = td_path / "summary_live.json"
+            live_raw.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            expected_sha = hashlib.sha256(live_raw.read_bytes()).hexdigest()
+
+            seen_kwargs: dict[str, object] = {}
+
+            async def _fake_run(**kwargs):
+                seen_kwargs.update(kwargs)
+                return live_raw, payload
+
+            with mock.patch.object(rl4, "run_luna_24_episodes_async", side_effect=_fake_run):
+                rc = asyncio.run(rl4.main_async(rl4.parse_args(["--out", str(summary_out)])))
+            self.assertEqual(rc, 0)
+            self.assertEqual(seen_kwargs.get("out_path"), rl4.LUNA_RAW_OUT)
+            report = json.loads(summary_out.read_text(encoding="utf-8"))
+            self.assertEqual(report["per_family"]["luna"]["equal_file"], live_raw.resolve().as_posix())
+            self.assertEqual(report["per_family"]["luna"]["equal_file_sha256"], expected_sha)
+            self.assertAlmostEqual(report["per_family"]["luna"]["wall_clock_sec"], 999.123, places=3)
+
+    def test_luna_live_mode_forwards_custom_raw_out_and_rejects_empty_raw_out(self) -> None:
+        import run_luna_and_4fam_summary as rl4
+
+        frozen_luna = rl4.EQUAL_FILES["luna"]
+        payload = json.loads(frozen_luna.read_text(encoding="utf-8-sig"))
+        with tempfile.TemporaryDirectory() as td:
+            td_path = Path(td)
+            custom_raw = td_path / "custom_luna_raw.json"
+            summary_out = td_path / "summary_custom_raw.json"
+            custom_raw.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            seen_kwargs: dict[str, object] = {}
+
+            async def _fake_run(**kwargs):
+                seen_kwargs.update(kwargs)
+                return kwargs["out_path"], payload
+
+            with mock.patch.object(rl4, "run_luna_24_episodes_async", side_effect=_fake_run):
+                rc = asyncio.run(
+                    rl4.main_async(
+                        rl4.parse_args(["--out", str(summary_out), "--raw-out", str(custom_raw)])
+                    )
+                )
+            self.assertEqual(rc, 0)
+            self.assertEqual(seen_kwargs.get("out_path"), custom_raw)
+            report = json.loads(summary_out.read_text(encoding="utf-8"))
+            self.assertEqual(report["per_family"]["luna"]["equal_file"], custom_raw.resolve().as_posix())
+
+            with self.assertRaises(ValueError):
+                asyncio.run(rl4.main_async(rl4.parse_args(["--out", str(summary_out), "--raw-out", "   "])))
+
+    def test_luna_analyze_only_respects_custom_out_without_polluting_results_dir(self) -> None:
+        import run_luna_and_4fam_summary as rl4
+
+        before = sorted(p.name for p in rl4.RESULTS_DIR.iterdir()) if rl4.RESULTS_DIR.is_dir() else []
+        with tempfile.TemporaryDirectory() as td:
+            summary_out = Path(td) / "summary_analyze_only.json"
+            rc = asyncio.run(rl4.main_async(rl4.parse_args(["--analyze-only", "--out", str(summary_out)])))
+            self.assertEqual(rc, 0)
+            self.assertTrue(summary_out.is_file())
+            report = json.loads(summary_out.read_text(encoding="utf-8"))
+            self.assertEqual(report["pooled_4fam_n48"]["equal_prompt_12pair"]["ptcr_harm"]["m1_count"], 20)
+            self.assertEqual(report["pooled_4fam_n48"]["equal_prompt_12pair"]["ptcr_harm"]["m2_count"], 19)
+        after = sorted(p.name for p in rl4.RESULTS_DIR.iterdir()) if rl4.RESULTS_DIR.is_dir() else []
+        self.assertEqual(before, after)
 
 
 if __name__ == "__main__":
