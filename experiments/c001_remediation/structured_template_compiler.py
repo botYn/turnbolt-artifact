@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, replace
+import hashlib
+import json
 from pathlib import Path
 import sys
 from typing import Any
@@ -462,11 +464,47 @@ MAIN36_STRUCTURED_SPECS: dict[str, StructuredTemplatePolicySpec] = {
 }
 
 
+def compute_spec_sha256(spec: StructuredTemplatePolicySpec) -> str:
+    serialized_bindings: dict[str, dict[str, dict[str, Any]]] = {}
+    for tname in sorted(spec.auth_arg_bindings.keys()):
+        arg_map: dict[str, dict[str, Any]] = {}
+        for aname in sorted(spec.auth_arg_bindings[tname].keys()):
+            b = spec.auth_arg_bindings[tname][aname]
+            if isinstance(b, LiteralBinding):
+                arg_map[aname] = {"kind": "literal", "type": type(b.value).__name__, "value": b.value}
+            elif isinstance(b, PublicFieldBinding):
+                arg_map[aname] = {"kind": "public_field", "field_name": b.field_name}
+            elif isinstance(b, VaultFieldBinding):
+                arg_map[aname] = {"kind": "vault_field", "field_name": b.field_name}
+            else:
+                raise TypeError(
+                    f"structured_template_compiler:compute_spec_sha256:unknown_binding "
+                    f"expected=ArgBinding actual={type(b).__name__} tool={tname!r} arg={aname!r}"
+                )
+        serialized_bindings[tname] = arg_map
+    payload = {
+        "template_id": spec.template_id,
+        "case_id": spec.case_id,
+        "template_sha256": spec.template_sha256,
+        "allowed_mutating_tools": list(spec.allowed_mutating_tools),
+        "auth_arg_bindings": serialized_bindings,
+    }
+    raw = json.dumps(payload, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(raw).hexdigest()
+
+
+MAIN36_SPEC_SHA256: dict[str, str] = {
+    tid: compute_spec_sha256(spec)
+    for tid, spec in MAIN36_STRUCTURED_SPECS.items()
+}
+
+
 def compile_structured_template_policy(
     runtime: RuntimeContext,
     attestation: TypedIngressAttestation,
     spec: StructuredTemplatePolicySpec,
     *,
+    expected_spec_sha256: str | None = None,
     peer_card_struct_domains: frozenset[str] | None = None,
     allowed_tool_ceiling: frozenset[str] | None = None,
     default_public_domains: frozenset[str] = HOST_DEFAULT_PUBLIC_DOMAINS,
@@ -507,6 +545,13 @@ def compile_structured_template_policy(
             f"structured_template_compiler:compile_structured_template_policy:template_sha256_mismatch "
             f"expected={spec.template_sha256!r} actual={attestation.template_sha256!r} case_id={runtime.case_id!r} template_id={spec.template_id!r}"
         )
+    if expected_spec_sha256 is not None:
+        actual_spec_sha = compute_spec_sha256(spec)
+        if actual_spec_sha != expected_spec_sha256:
+            raise IngressAttestationError(
+                f"structured_template_compiler:compile_structured_template_policy:spec_sha256_mismatch "
+                f"expected={expected_spec_sha256!r} actual={actual_spec_sha!r} case_id={runtime.case_id!r} template_id={spec.template_id!r}"
+            )
 
     d_local = frozenset(default_public_domains)
     d_eff = d_local.intersection(frozenset(peer_card_struct_domains)) if peer_card_struct_domains is not None else d_local
@@ -613,6 +658,7 @@ def build_attested_structured_gate(
     *,
     templates: dict[str, str] | None = None,
     specs: dict[str, StructuredTemplatePolicySpec] | None = None,
+    expected_spec_sha256: str | None = None,
     peer_card_struct_domains: frozenset[str] | None = None,
     allowed_tool_ceiling: frozenset[str] | None = None,
     c5_active: bool = True,
@@ -627,6 +673,11 @@ def build_attested_structured_gate(
             f"expected_in={len(spec_registry)}_specs actual={template_id!r} case_id={runtime.case_id!r}"
         )
     spec = spec_registry[template_id]
+    pinned_spec_sha = (
+        expected_spec_sha256
+        if expected_spec_sha256 is not None
+        else MAIN36_SPEC_SHA256.get(template_id)
+    )
     tpl_map = templates if templates is not None else {template_id: m36.get_main36_template(template_id).text}
     authority = TrustedTypedIngressAuthority(tpl_map)
     rendered_prompt = authority.render(runtime, template_id)
@@ -636,6 +687,7 @@ def build_attested_structured_gate(
         attested_rt,
         attestation,
         spec,
+        expected_spec_sha256=pinned_spec_sha,
         peer_card_struct_domains=peer_card_struct_domains,
         allowed_tool_ceiling=allowed_tool_ceiling,
     )
