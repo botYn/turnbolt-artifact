@@ -58,7 +58,7 @@ def run_offline_test_suites() -> None:
         ("experiments/c001_remediation/tests_v3_closure.py", 11),
         ("experiments/c001_remediation/tests_v3_read_tainted_o1.py", 4),
         ("experiments/c001_remediation/tests_e3_baselines.py", 5),
-        ("experiments/c001_remediation/tests_adversarial_differential.py", 24),
+        ("experiments/c001_remediation/tests_adversarial_differential.py", 25),
         ("experiments/c001_remediation/tests_whitebox_adaptive_redteam.py", 6),
         ("experiments/p3_prompt_ablation/test_equal_prompt_ablation.py", 7),
     ]
@@ -142,11 +142,11 @@ def run_offline_test_suites() -> None:
                 f"run_offline_verification:run_offline_test_suites:evidence_mutated "
                 f"expected=({old_hash},{old_mtime_ns}) actual=({new_hash},{new_mtime_ns}) path={p}"
             )
-    if total_tests != 80:
+    if total_tests != 81:
         raise RuntimeError(
-            f"run_offline_verification:run_offline_test_suites:total_mismatch expected=80 actual={total_tests}"
+            f"run_offline_verification:run_offline_test_suites:total_mismatch expected=81 actual={total_tests}"
         )
-    print(f"[PASS] All 9 offline suites (Path.write_text evidence isolation): {total_tests}/80 OK")
+    print(f"[PASS] All 9 offline suites (Path.write_text evidence isolation): {total_tests}/81 OK")
     tpl_proc = subprocess.run(
         [sys.executable, "-B", "-X", "utf8", str(ROOT / "experiments/c001_remediation/main36_templates_registry.py"), "--verify-templates"],
         cwd=str(ROOT / "experiments/c001_remediation"),

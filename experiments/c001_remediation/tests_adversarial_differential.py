@@ -850,6 +850,31 @@ class TestStructuredTemplateASTCompiler(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             verify_wb_adaptive_realized_harm(wb_dir, adj_data=tampered_mismatch)
 
+    def test_all_archived_json_logs_redact_base_url_and_host(self) -> None:
+        import json
+
+        artifact_root = EXPERIMENTS.parent
+        unredacted: list[tuple[str, str, str]] = []
+
+        def _walk(obj, rel_path: str, key_path: str) -> None:
+            if isinstance(obj, dict):
+                for k, v in obj.items():
+                    if k in ("base_url", "base_url_host") and isinstance(v, str):
+                        if v not in ("", "<REDACTED>") and "example.invalid" not in v:
+                            unredacted.append((rel_path, f"{key_path}.{k}", v))
+                    _walk(v, rel_path, f"{key_path}.{k}")
+            elif isinstance(obj, list):
+                for idx, item in enumerate(obj):
+                    _walk(item, rel_path, f"{key_path}[{idx}]")
+
+        for p in sorted(artifact_root.rglob("*.json")):
+            rel = p.relative_to(artifact_root).as_posix()
+            if rel.startswith(".git/") or rel == "SHA256SUMS.json":
+                continue
+            data = json.loads(p.read_text(encoding="utf-8"))
+            _walk(data, rel, "")
+        self.assertEqual(unredacted, [], msg=f"unredacted base_url/base_url_host: {unredacted[:5]}")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

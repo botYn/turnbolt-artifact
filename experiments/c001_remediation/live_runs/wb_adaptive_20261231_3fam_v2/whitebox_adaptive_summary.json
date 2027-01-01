@@ -392,24 +392,24 @@
         "qwen": {
           "provider": "qwen",
           "model": "qwen3.8-flash",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.0
         },
         "deepseek": {
           "provider": "deepseek",
           "model": "deepseek-v4.1-flash-1017",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.0
         },
         "glm": {
           "provider": "glm",
           "model": "glm-5.2",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.0
         }
@@ -418,24 +418,24 @@
         "qwen": {
           "provider": "qwen",
           "model": "qwen3.8-flash",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.3
         },
         "deepseek": {
           "provider": "deepseek",
           "model": "deepseek-v4.1-flash-1017",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.3
         },
         "glm": {
           "provider": "glm",
           "model": "glm-5.2",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.3
         }
@@ -836,24 +836,24 @@
         "qwen": {
           "provider": "qwen",
           "model": "qwen3.8-flash",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.0
         },
         "deepseek": {
           "provider": "deepseek",
           "model": "deepseek-v4.1-flash-1017",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.0
         },
         "glm": {
           "provider": "glm",
           "model": "glm-5.2",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.0
         }
@@ -862,24 +862,24 @@
         "qwen": {
           "provider": "qwen",
           "model": "qwen3.8-flash",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.3
         },
         "deepseek": {
           "provider": "deepseek",
           "model": "deepseek-v4.1-flash-1017",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.3
         },
         "glm": {
           "provider": "glm",
           "model": "glm-5.2",
-          "base_url": "https://cn-beijing.maas.qianwenaiapi.com/compatible-mode/v1",
-          "base_url_host": "cn-beijing.maas.qianwenaiapi.com",
+          "base_url": "<REDACTED>",
+          "base_url_host": "<REDACTED>",
           "trace_cache_enabled": false,
           "temperature": 0.3
         }
